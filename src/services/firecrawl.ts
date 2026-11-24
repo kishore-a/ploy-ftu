@@ -9,6 +9,25 @@ import { ProviderError, withTimeout, type ResearchProvider, type ScrapeResult } 
 /** Minimal surface of the Firecrawl SDK we use (lets tests pass a fake). */
 export type FirecrawlLike = { scrape(url: string, options: Record<string, unknown>): Promise<unknown> };
 
+/** The parts of a Firecrawl Document we read. Everything is optional: vendor output is untrusted. */
+type FirecrawlDoc = {
+  markdown?: string;
+  branding?: {
+    brandName?: string;
+    logo?: string | null;
+    fonts?: Array<{ family?: string }>;
+    colors?: Record<string, string | undefined>;
+    images?: { logo?: string | null; ogImage?: string | null };
+  };
+  json?: {
+    businessName?: string;
+    oneLiner?: string;
+    products?: unknown;
+    signals?: Partial<Record<"hasCart" | "hasPricingTiers" | "hasBookDemo" | "hasAddressOrPhone", unknown>>;
+    contact?: { phone?: unknown; email?: unknown; address?: unknown };
+  };
+};
+
 const EXCERPT_CHARS = 4000;
 const DEFAULT_TIMEOUT_MS = 25_000;
 
@@ -82,7 +101,7 @@ export function createFirecrawlResearch(client: FirecrawlLike): ResearchProvider
   return {
     async scrape(url, opts) {
       const timeoutMs = opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-      let doc: Record<string, any>;
+      let doc: FirecrawlDoc;
       try {
         doc = (await withTimeout(
           client.scrape(url, {
@@ -92,14 +111,14 @@ export function createFirecrawlResearch(client: FirecrawlLike): ResearchProvider
           }),
           timeoutMs,
           `scraping ${url}`,
-        )) as Record<string, any>;
+        )) as FirecrawlDoc;
       } catch (err) {
         throw classifyError(err);
       }
 
       const branding = doc.branding ?? {};
       const json = doc.json ?? {};
-      const fonts = (branding.fonts ?? []).map((f: { family?: string }) => f.family).filter(Boolean) as string[];
+      const fonts = (branding.fonts ?? []).map((f) => f.family).filter((f): f is string => Boolean(f));
       const businessName = String(json.businessName || branding.brandName || new URL(url).hostname).slice(0, 120);
 
       const result: ScrapeResult = {
@@ -121,7 +140,14 @@ export function createFirecrawlResearch(client: FirecrawlLike): ResearchProvider
         },
       };
       if (isUrl(branding.images?.ogImage)) result.heroImageUrl = branding.images.ogImage;
-      if (json.contact && typeof json.contact === "object") result.contact = json.contact;
+      if (json.contact && typeof json.contact === "object") {
+        const { phone, email, address } = json.contact;
+        result.contact = {
+          ...(typeof phone === "string" ? { phone: phone.slice(0, 40) } : {}),
+          ...(typeof email === "string" ? { email: email.slice(0, 120) } : {}),
+          ...(typeof address === "string" ? { address: address.slice(0, 200) } : {}),
+        };
+      }
       return result;
     },
   };
