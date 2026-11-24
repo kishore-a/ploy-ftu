@@ -1,5 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { computeFunnel, FUNNEL_STEPS } from "./funnel";
+import { computeFunnel, FUNNEL_STEPS, medianSecondsBetween, personaOf } from "./funnel";
+
+describe("personaOf", () => {
+  it("maps each workspace to its latest confirmed persona", () => {
+    const m = personaOf([
+      { workspaceId: "a", name: "profile.confirmed", props: { persona: "shop" } },
+      { workspaceId: "a", name: "profile.confirmed", props: { persona: "saas" } },
+      { workspaceId: "b", name: "ftu.opened", props: {} },
+    ]);
+    expect(m.get("a")).toBe("saas");
+    expect(m.has("b")).toBe(false);
+  });
+});
+
+describe("medianSecondsBetween", () => {
+  it("takes the median of first-from → first-to per workspace, skipping incomplete ones", () => {
+    const t = (s: number) => new Date(Date.UTC(2026, 10, 24, 12, 0, s)).toISOString();
+    const events = [
+      { workspaceId: "a", name: "ftu.first_input", createdAt: t(0) },
+      { workspaceId: "a", name: "first_win.shown", createdAt: t(40) },
+      { workspaceId: "b", name: "ftu.first_input", createdAt: t(0) },
+      { workspaceId: "b", name: "first_win.shown", createdAt: t(100) },
+      { workspaceId: "c", name: "ftu.first_input", createdAt: t(0) },
+      { workspaceId: "d", name: "ftu.first_input", createdAt: t(0) },
+      { workspaceId: "d", name: "first_win.shown", createdAt: t(60) },
+    ];
+    expect(medianSecondsBetween(events, "ftu.first_input", "first_win.shown")).toBe(60);
+    expect(medianSecondsBetween([], "ftu.first_input", "first_win.shown")).toBeNull();
+  });
+});
 
 const ev = (workspaceId: string, name: string) => ({ workspaceId, name });
 
