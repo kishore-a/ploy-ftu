@@ -12,7 +12,8 @@
     "coverage": "vitest run --coverage",
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "tsx scripts/migrate.ts",
-    "test:db": "RUN_DB_TESTS=1 vitest run src/db"
+    "test:db": "RUN_DB_TESTS=1 vitest run src/db",
+    "db:check": "tsx scripts/db-check.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.186",

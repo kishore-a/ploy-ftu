@@ -36,6 +36,11 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...prod, RATE_LIMIT_PER_HOUR: "20" }).rateLimitPerHour).toBe(20);
   });
 
+  it("normalises a pasted Supabase URL to its origin (e.g. with /rest/v1/ and spaces)", () => {
+    const env = parseEnv({ NODE_ENV: "development", NEXT_PUBLIC_SUPABASE_URL: " https://abc.supabase.co/rest/v1/ ", SUPABASE_SECRET_KEY: "s" });
+    expect(env.supabase?.url).toBe("https://abc.supabase.co");
+  });
+
   it("treats blank strings as missing", () => {
     expect(parseEnv({ NODE_ENV: "development", FAL_KEY: "  " }).falKey).toBeUndefined();
   });

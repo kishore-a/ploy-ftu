@@ -48,7 +48,8 @@ let cached: Env | null = null;
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const e = Schema.parse(source);
   const isProd = e.NODE_ENV === "production";
-  const supabase = e.NEXT_PUBLIC_SUPABASE_URL && e.SUPABASE_SECRET_KEY ? { url: e.NEXT_PUBLIC_SUPABASE_URL, secretKey: e.SUPABASE_SECRET_KEY } : null;
+  // Tolerate a pasted API URL like "https://x.supabase.co/rest/v1/": the client wants just the origin.
+  const supabase = e.NEXT_PUBLIC_SUPABASE_URL && e.SUPABASE_SECRET_KEY ? { url: new URL(e.NEXT_PUBLIC_SUPABASE_URL).origin, secretKey: e.SUPABASE_SECRET_KEY } : null;
   const vendorKeysMissing = !e.FAL_KEY || !e.FIRECRAWL_API_KEY || !e.EXA_API_KEY;
 
   if (isProd) {
