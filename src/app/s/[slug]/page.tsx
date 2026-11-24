@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getRepos } from "@/db";
 import { mergeBrand } from "@/agent/brand";
-import { readWorkspaceId } from "@/lib/workspaceCookie";
+import { currentWorkspace } from "@/lib/workspaceCookie";
 import { PageRenderer } from "@/templates/PageRenderer";
 
 // Published pages render fully on the server (complete HTML for SEO and link previews), so blocking is intended.
@@ -16,7 +16,7 @@ async function load(slug: string, preview: boolean) {
   const page = await repos.pages.getBySlug(slug);
   if (!page) return null;
   if (!page.publishedAt) {
-    const owner = preview && (await readWorkspaceId()) === page.workspaceId;
+    const owner = preview && (await currentWorkspace(repos))?.id === page.workspaceId;
     if (!owner) return null;
   }
   const brand = (await repos.brands.get(page.workspaceId)) ?? mergeBrand(null, {}, {});

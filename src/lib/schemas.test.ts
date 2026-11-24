@@ -16,6 +16,15 @@ describe("PageContent", () => {
     expect(page.sections).toHaveLength(2);
   });
 
+  it("only allows https competitor links", () => {
+    const page = (competitorUrl: string) => ({
+      sections: [{ type: "comparison", competitor: "X", competitorUrl, rows: [{ feature: "a", us: "b", them: "c" }, { feature: "d", us: "e", them: "f" }], sourceNote: "s" }],
+    });
+    expect(() => PageContent.parse(page("javascript:alert(1)"))).toThrow();
+    expect(() => PageContent.parse(page("http://x.com"))).toThrow();
+    expect(() => PageContent.parse(page("https://x.com"))).not.toThrow();
+  });
+
   it("rejects an unknown section type", () => {
     expect(() => PageContent.parse({ sections: [{ type: "video", url: "x" }] })).toThrow();
   });

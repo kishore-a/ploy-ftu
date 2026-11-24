@@ -58,7 +58,8 @@ export const PageSection = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("comparison"),
     competitor: short,
-    competitorUrl: z.string().url().optional(),
+    // Rendered as a link on a page we host: https only (zod .url() alone accepts javascript: and data:).
+    competitorUrl: z.string().url().startsWith("https://").optional(),
     rows: z.array(z.object({ feature: short, us: short, them: short })).min(2).max(10),
     sourceNote: short,
   }),

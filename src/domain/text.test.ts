@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractUrl, normalizeDomain, slugify } from "./text";
+import { extractUrl, normalizeDomain, scrapeCacheKey, slugify } from "./text";
 
 describe("extractUrl", () => {
   it("finds a bare domain inside a sentence", () => {
@@ -27,6 +27,17 @@ describe("extractUrl", () => {
 describe("normalizeDomain", () => {
   it("lowercases and strips www and path", () => {
     expect(normalizeDomain("https://WWW.Maya.com/shop")).toBe("maya.com");
+  });
+});
+
+describe("scrapeCacheKey", () => {
+  it("separates different shops on the same platform", () => {
+    expect(scrapeCacheKey("https://etsy.com/shop/A")).not.toBe(scrapeCacheKey("https://etsy.com/shop/B"));
+  });
+
+  it("treats www, trailing slashes, case and query strings as the same site", () => {
+    expect(scrapeCacheKey("https://www.Maya.com/")).toBe("maya.com");
+    expect(scrapeCacheKey("maya.com/Shop/?utm=x")).toBe(scrapeCacheKey("https://maya.com/shop"));
   });
 });
 

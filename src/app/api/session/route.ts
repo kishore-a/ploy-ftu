@@ -1,19 +1,15 @@
 /**
  * POST: resume the current workspace, or create one (rate-limited per IP) and log `ftu.opened`.
- * DELETE: "Start over" — forget the workspace cookie.
+ * DELETE: "Start over" — forget the session cookie.
  */
 import { getRepos } from "@/db";
 import { getEnv } from "@/lib/env";
 import { hashIp } from "@/lib/ip";
-import { clearWorkspaceId, readWorkspaceId, writeWorkspaceId } from "@/lib/workspaceCookie";
-
+import { clearSession, currentWorkspace, hashSessionSecret, newSessionSecret, writeSessionSecret } from "@/lib/workspaceCookie";
 
 export async function POST(req: Request) {
   const repos = getRepos();
-  const existing = await readWorkspaceId();
-  if (existing && (await repos.workspaces.get(existing))) {
-    return Response.json({ workspaceId: existing, resumed: true });
-  }
+  if (await currentWorkspace(repos)) return Response.json({ resumed: true });
 
   const env = getEnv();
   const ipHash = hashIp(req.headers, env.ipHashSalt);
@@ -24,13 +20,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const ws = await repos.workspaces.create({ ipHash });
-  await writeWorkspaceId(ws.id);
+  const secret = newSessionSecret();
+  const ws = await repos.workspaces.create({ ipHash, sessionHash: hashSessionSecret(secret) });
+  await writeSessionSecret(secret);
   await repos.events.track({ workspaceId: ws.id, name: "ftu.opened" });
-  return Response.json({ workspaceId: ws.id, resumed: false });
+  return Response.json({ resumed: false });
 }
 
 export async function DELETE() {
-  await clearWorkspaceId();
+  await clearSession();
   return Response.json({ ok: true });
 }

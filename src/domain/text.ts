@@ -30,3 +30,14 @@ export function slugify(name: string): string {
     .slice(0, 48);
   return slug || "site";
 }
+
+/**
+ * Cache key for scrape results: host + path (lowercased, no trailing slash, no query).
+ * Path matters on shared platforms — etsy.com/shop/A and etsy.com/shop/B are different businesses.
+ */
+export function scrapeCacheKey(url: string): string {
+  const withScheme = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+  const u = new URL(withScheme);
+  const path = u.pathname.toLowerCase().replace(/\/+$/, "");
+  return `${normalizeDomain(withScheme)}${path}`;
+}

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { extractUrl, normalizeDomain } from "@/domain/text";
+import { extractUrl, normalizeDomain, scrapeCacheKey } from "@/domain/text";
 import { DEFAULT_COLORS, type Source } from "@/lib/schemas";
 import type { ScrapeResult } from "@/services/types";
 import { mergeBrand } from "../brand";
@@ -18,13 +18,14 @@ export const researchWebsite = defineTool({
     const absolute = extractUrl(url);
     if (!absolute) throw new ToolError("invalid", "That doesn't look like a website address.");
     const domain = normalizeDomain(absolute);
+    const cacheKey = scrapeCacheKey(absolute);
 
-    let scrape = (await ctx.repos.scrapeCache.get(domain, CACHE_MS)) as ScrapeResult | null;
+    let scrape = (await ctx.repos.scrapeCache.get(cacheKey, CACHE_MS)) as ScrapeResult | null;
     const cached = Boolean(scrape);
     try {
       if (!scrape) {
         scrape = await ctx.services.research.scrape(absolute, { timeoutMs: 25_000 });
-        await ctx.repos.scrapeCache.put(domain, scrape);
+        await ctx.repos.scrapeCache.put(cacheKey, scrape);
       }
     } catch (err) {
       await ctx.repos.events.track({ workspaceId: ctx.workspaceId, name: "research.done", props: { ok: false, domain } });

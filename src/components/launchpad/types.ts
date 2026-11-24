@@ -60,6 +60,7 @@ export const FAILURE_COPY: Record<string, string> = {
   not_found: "I couldn't find that.",
   invalid: "That didn't quite work.",
   limit_reached: "You've used this demo's free generations.",
+  busy: "Still working on the previous request.",
   images_failed: "The image generator didn't return any ads this time.",
   upstream: "A service we rely on had a hiccup.",
   error: "Something went wrong on our side.",

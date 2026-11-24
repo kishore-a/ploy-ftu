@@ -13,6 +13,7 @@ const clone = <T>(v: T): T => structuredClone(v);
 
 export function createMemoryRepos(): Repos {
   const workspaces = new Map<string, Workspace>();
+  const sessions = new Map<string, string>(); // sessionHash → workspace id
   const brands = new Map<string, Brand>();
   const assets: Asset[] = [];
   const pages = new Map<string, Page>();
@@ -34,13 +35,18 @@ export function createMemoryRepos(): Repos {
 
   return {
     workspaces: {
-      async create({ ipHash, input }) {
+      async create({ ipHash, input, sessionHash }) {
         const ws: Workspace = {
           id: randomUUID(), ipHash, input: input ?? null, businessName: null, persona: null,
           goalId: null, routeVariant: null, planShown: false, createdAt: now(),
         };
         workspaces.set(ws.id, ws);
+        if (sessionHash) sessions.set(sessionHash, ws.id);
         return clone(ws);
+      },
+      async getBySessionHash(hash) {
+        const id = sessions.get(hash);
+        return id ? clone(workspaces.get(id) ?? null) : null;
       },
       async get(id) {
         const ws = workspaces.get(id);

@@ -41,9 +41,11 @@ describe("generateAds", () => {
     const ctx = await shopInBuild({ images: services.images, storage: services.storage });
     const out = await runTool(generateAds, adsInput, ctx);
     expect(out).toMatchObject({ ok: true, failed: 0 });
-    expect((out as { images: unknown[] }).images).toHaveLength(3);
+    expect((out as unknown as { images: unknown[] }).images).toHaveLength(3);
     expect(generate.mock.calls[0][0].referenceImageUrl).toContain("Amber+Woods");
-    expect(copy.mock.calls[0][1]).toMatch(new RegExp(`^ws/${ctx.workspaceId}/ad-`));
+    // Storage paths are public (they appear on published pages): they must never contain the workspace id.
+    expect(copy.mock.calls[0][1]).toMatch(/^ads\/[0-9a-f-]{36}\.png$/);
+    expect(copy.mock.calls.every((c) => !c[1].includes(ctx.workspaceId))).toBe(true);
     expect(await ctx.repos.assets.listByWorkspace(ctx.workspaceId)).toHaveLength(3);
   });
 
@@ -60,6 +62,25 @@ describe("generateAds", () => {
   it("fails clearly when every generation fails", async () => {
     const ctx = await shopInBuild({ images: { generate: async () => { throw new ProviderError("upstream", "down"); } } });
     expect(await runTool(generateAds, adsInput, ctx)).toMatchObject({ ok: false, reason: "images_failed" });
+  });
+
+  it("a retry after a partial failure only tops up to 3 ads", async () => {
+    let n = 0;
+    const ok = createMockServices().images;
+    const ctx = await shopInBuild({
+      images: { generate: async (i) => (++n === 2 ? Promise.reject(new ProviderError("upstream", "boom")) : ok.generate(i)) },
+    });
+    await runTool(generateAds, adsInput, ctx);
+    const retry = await runTool(generateAds, adsInput, ctx);
+    expect((retry as unknown as { images: unknown[] }).images).toHaveLength(1);
+    expect(await ctx.repos.assets.listByWorkspace(ctx.workspaceId)).toHaveLength(3);
+  });
+
+  it("two simultaneous calls never exceed 3 ads", async () => {
+    const ctx = await shopInBuild();
+    const [a, b] = await Promise.all([runTool(generateAds, adsInput, ctx), runTool(generateAds, adsInput, ctx)]);
+    expect([a, b].filter((r) => r.ok === false)).toHaveLength(1);
+    expect(await ctx.repos.assets.listByWorkspace(ctx.workspaceId)).toHaveLength(3);
   });
 
   it("refuses a second batch (3 images per workspace)", async () => {

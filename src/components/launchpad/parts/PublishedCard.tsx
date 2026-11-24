@@ -1,11 +1,15 @@
 "use client";
 
 import { CopyIcon, ExternalLinkIcon, PartyPopperIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+
+const noopSubscribe = () => () => {};
 
 export function PublishedCard({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
-  const absolute = typeof window === "undefined" ? url : `${window.location.origin}${url}`;
+  // Server snapshot is "" and the client reads window: no hydration mismatch, no effect + setState.
+  const origin = useSyncExternalStore(noopSubscribe, () => window.location.origin, () => "");
+  const absolute = `${origin}${url}`;
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
       <PartyPopperIcon className="size-5 text-emerald-700" />

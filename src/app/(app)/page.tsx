@@ -1,8 +1,9 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getRepos } from "@/db";
 import { Launchpad } from "@/components/launchpad/Launchpad";
 import { EMPTY_SNAPSHOT, loadSnapshot } from "@/lib/snapshot";
-import { readWorkspaceId } from "@/lib/workspaceCookie";
+import { currentWorkspace } from "@/lib/workspaceCookie";
 
 /** Static shell renders instantly; the visitor's workspace (cookie + DB) streams in behind Suspense. */
 export default function Home() {
@@ -15,9 +16,9 @@ export default function Home() {
 
 /** Resume the visitor's workspace (messages + snapshot) so a refresh never loses progress. */
 async function ResumedLaunchpad() {
-  const workspaceId = await readWorkspaceId();
+  await connection(); // per-visitor: render at request time, inside the Suspense boundary
   const repos = getRepos();
-  const workspace = workspaceId ? await repos.workspaces.get(workspaceId) : null;
+  const workspace = await currentWorkspace(repos);
 
   const [messages, snapshot] = workspace
     ? await Promise.all([repos.messages.load(workspace.id), loadSnapshot(repos, workspace.id)])

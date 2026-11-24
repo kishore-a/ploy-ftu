@@ -24,7 +24,7 @@ describe("researchWebsite", () => {
     const scrape = vi.spyOn(services.research, "scrape");
     const ctx = await makeTestContext({ research: services.research });
     await runTool(researchWebsite, { url: "https://mayascandles.com" }, ctx);
-    const second = await runTool(researchWebsite, { url: "www.mayascandles.com/shop" }, ctx);
+    const second = await runTool(researchWebsite, { url: "www.mayascandles.com/" }, ctx);
     expect(scrape).toHaveBeenCalledTimes(1);
     expect(second).toMatchObject({ ok: true, cached: true });
   });

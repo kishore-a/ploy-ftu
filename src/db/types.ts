@@ -50,7 +50,9 @@ export type StoredEvent = {
 
 export interface Repos {
   workspaces: {
-    create(i: { ipHash: string; input?: string }): Promise<Workspace>;
+    /** sessionHash = sha256 of the cookie secret; the raw secret is never stored. */
+    create(i: { ipHash: string; input?: string; sessionHash?: string }): Promise<Workspace>;
+    getBySessionHash(sessionHash: string): Promise<Workspace | null>;
     get(id: string): Promise<Workspace | null>;
     update(id: string, patch: WorkspacePatch): Promise<Workspace>;
     countRecentByIp(ipHash: string, sinceMs: number): Promise<number>;

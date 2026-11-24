@@ -66,7 +66,8 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   await connection(); // live data: render per request, never prerender
   const { key } = await props.searchParams;
   const adminKey = getEnv().adminKey;
-  if (adminKey && key !== adminKey) notFound();
+  // Production without ADMIN_KEY: hidden. With a key: must match. Local dev without a key: open.
+  if (adminKey ? key !== adminKey : getEnv().isProd) notFound();
 
   const events = await getRepos().events.list(DAYS * 24 * 60 * 60 * 1000);
   const overall = computeFunnel(events);

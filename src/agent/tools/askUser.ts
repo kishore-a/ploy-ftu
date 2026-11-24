@@ -10,7 +10,7 @@ export const AskUserInput = z.object({
   options: z.array(z.object({ id: z.string().min(1).max(60), label: z.string().min(1).max(60) })).max(4),
   allowFreeText: z.boolean().describe("Also let the user type an answer (use for names, corrections, 'something else')"),
 });
-export const AskUserOutput = z.object({ id: z.string().optional(), label: z.string().optional(), text: z.string().optional() });
+export const AskUserOutput = z.object({ id: z.string().max(60).optional(), label: z.string().max(60).optional(), text: z.string().max(500).optional() });
 export type AskUserInput = z.infer<typeof AskUserInput>;
 export type AskUserOutput = z.infer<typeof AskUserOutput>;
 

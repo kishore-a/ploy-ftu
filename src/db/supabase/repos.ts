@@ -50,9 +50,16 @@ const toAsset = (r: Row): Asset => ({
 export function createSupabaseRepos(db: SupabaseClient): Repos {
   const repos: Repos = {
     workspaces: {
-      async create({ ipHash, input }) {
-        const row = check(await db.from("workspaces").insert({ ip_hash: ipHash, input: input ?? null }).select().single(), "create workspace");
+      async create({ ipHash, input, sessionHash }) {
+        const row = check(
+          await db.from("workspaces").insert({ ip_hash: ipHash, input: input ?? null, session_hash: sessionHash ?? null }).select().single(),
+          "create workspace",
+        );
         return toWorkspace(row);
+      },
+      async getBySessionHash(hash) {
+        const row = check(await db.from("workspaces").select().eq("session_hash", hash).maybeSingle(), "get workspace by session");
+        return row ? toWorkspace(row) : null;
       },
       async get(id) {
         const row = check(await db.from("workspaces").select().eq("id", id).maybeSingle(), "get workspace");

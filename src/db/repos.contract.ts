@@ -28,6 +28,14 @@ export function runRepoContract(name: string, makeRepos: () => Repos | Promise<R
       expect(got).toMatchObject({ id: ws.id, input: "mayascandles.com", persona: null, planShown: false });
     });
 
+    it("finds a workspace only by its session hash, never by id", async () => {
+      const r = await makeRepos();
+      const hash = `hash-${Math.random()}`;
+      const ws = await r.workspaces.create({ ipHash: "ip-s", sessionHash: hash });
+      expect((await r.workspaces.getBySessionHash(hash))?.id).toBe(ws.id);
+      expect(await r.workspaces.getBySessionHash(ws.id)).toBeNull();
+    });
+
     it("updates a workspace", async () => {
       const r = await makeRepos();
       const ws = await r.workspaces.create({ ipHash: "ip-b" });

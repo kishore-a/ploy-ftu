@@ -38,7 +38,8 @@ export async function runAgentStream(ctx: AgentContext, messages: UIMessage[], m
   const result = streamText({
     model,
     instructions: initial.instructions,
-    messages: await convertToModelMessages(messages, { tools }),
+    // Belt and braces with sanitizeHistory: a dangling tool call must never break a turn.
+    messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
     tools,
     activeTools: initial.activeTools,
     stopWhen: isStepCount(MAX_STEPS),
@@ -51,10 +52,18 @@ export async function runAgentStream(ctx: AgentContext, messages: UIMessage[], m
 }
 
 /** Streams the turn to the browser and persists the full conversation when it ends. */
-export async function runAgent(ctx: AgentContext, messages: UIMessage[], model: LanguageModel): Promise<Response> {
+export async function runAgent(
+  ctx: AgentContext,
+  messages: UIMessage[],
+  model: LanguageModel,
+  opts: { waitUntil?: (p: Promise<unknown>) => void } = {},
+): Promise<Response> {
   const { result, tools } = await runAgentStream(ctx, messages, model);
-  // Keep the turn running (and saved) even if the browser disconnects mid-stream.
-  void result.consumeStream();
+  // Keep the turn running even if the browser disconnects mid-stream; on Vercel, waitUntil (Next's after())
+  // keeps the function alive until it finishes so tool side effects (ads, pages) complete.
+  const drained = Promise.resolve(result.consumeStream());
+  if (opts.waitUntil) opts.waitUntil(drained);
+  else void drained;
 
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({
