@@ -18,13 +18,26 @@ export const createPage = defineTool({
       throw new ToolError("invalid", "A comparison page needs a comparison section with sourced rows.");
     }
 
-    let sections: PageSection[] = content.sections;
-    if (kind === "landing" && !sections.some((s) => s.type === "gallery")) {
-      const ads = await ctx.repos.assets.listByWorkspace(ctx.workspaceId);
-      if (ads.length) {
-        const gallery: PageSection = { type: "gallery", imageUrls: ads.slice(0, 6).map((a) => a.publicUrl) };
-        sections = [sections[0], gallery, ...sections.slice(1)].slice(0, 8);
+    const [ads, brand] = await Promise.all([ctx.repos.assets.listByWorkspace(ctx.workspaceId), ctx.repos.brands.get(ctx.workspaceId)]);
+
+    // Only images we generated or scraped from their own site may appear on a published page;
+    // anything else the model wrote is replaced (hero) or dropped (gallery).
+    const allowed = new Set([...ads.map((a) => a.publicUrl), ...(brand?.products.flatMap((p) => (p.imageUrl ? [p.imageUrl] : [])) ?? [])]);
+    const heroImage = ads[0]?.publicUrl ?? brand?.products.find((p) => p.imageUrl)?.imageUrl;
+    let sections: PageSection[] = content.sections.flatMap((s): PageSection[] => {
+      if (s.type === "hero") {
+        const imageUrl = s.imageUrl && allowed.has(s.imageUrl) ? s.imageUrl : heroImage;
+        return [{ ...s, imageUrl }];
       }
+      if (s.type === "gallery") {
+        const imageUrls = s.imageUrls.filter((u) => allowed.has(u));
+        return imageUrls.length ? [{ ...s, imageUrls }] : [];
+      }
+      return [s];
+    });
+    if (kind === "landing" && ads.length && !sections.some((s) => s.type === "gallery")) {
+      const gallery: PageSection = { type: "gallery", imageUrls: ads.slice(0, 6).map((a) => a.publicUrl) };
+      sections = [sections[0], gallery, ...sections.slice(1)].slice(0, 8);
     }
 
     const page = await ctx.repos.pages.upsertDraft(ctx.workspaceId, kind, { sections }, slugify(state.businessName));

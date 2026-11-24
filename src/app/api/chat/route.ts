@@ -5,9 +5,9 @@
 import { z } from "zod";
 import type { UIMessage } from "ai";
 import { getRepos } from "@/db";
-import { getEnv } from "@/lib/env";
 import { readWorkspaceId } from "@/lib/workspaceCookie";
 import { mergeIncoming } from "@/agent/messages";
+import { getAgentModel } from "@/agent/model";
 import { runAgent } from "@/agent/runAgent";
 import { getServices } from "@/services";
 
@@ -33,5 +33,5 @@ export async function POST(req: Request) {
   if (isFirstUserMessage) await repos.events.track({ workspaceId, name: "ftu.first_input" });
 
   const ctx = { workspaceId, repos, services: getServices(), routes: await repos.routes.listActive() };
-  return runAgent(ctx, messages, getEnv().agentModel);
+  return runAgent(ctx, messages, await getAgentModel());
 }

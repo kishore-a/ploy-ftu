@@ -5,7 +5,7 @@
 import type { UIMessage } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
-import { runAgentStream } from "./runAgent";
+import { runAgent, runAgentStream } from "./runAgent";
 import { makeTestContext } from "./testkit";
 
 const usage = {
@@ -72,6 +72,18 @@ describe("runAgentStream rails", () => {
 
     expect(toolNames(model.doStreamCalls[1] as never)).not.toContain("setGoal");
     expect(toolNames(model.doStreamCalls[1] as never)).toContain("askUser");
+  });
+
+  it("streams a server-generated message id and persists the reply under it (regression)", async () => {
+    const ctx = await makeTestContext();
+    const model = new MockLanguageModelV4({ doStream: [textStep("Hi! What's your website?")] as never });
+    const res = await runAgent(ctx, userSays("hi"), model);
+    const body = await res.text();
+    const id = /"messageId":"(msg[^"]+)"/.exec(body)?.[1];
+    expect(id).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 10));
+    const stored = await ctx.repos.messages.load(ctx.workspaceId);
+    expect(stored.at(-1)?.id).toBe(id);
   });
 
   it("puts the phase instructions in the system prompt", async () => {

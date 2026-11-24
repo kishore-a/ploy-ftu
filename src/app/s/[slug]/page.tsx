@@ -8,6 +8,9 @@ import { mergeBrand } from "@/agent/brand";
 import { readWorkspaceId } from "@/lib/workspaceCookie";
 import { PageRenderer } from "@/templates/PageRenderer";
 
+// Published pages render fully on the server (complete HTML for SEO and link previews), so blocking is intended.
+export const instant = false;
+
 async function load(slug: string, preview: boolean) {
   const repos = getRepos();
   const page = await repos.pages.getBySlug(slug);
@@ -23,7 +26,8 @@ async function load(slug: string, preview: boolean) {
 export async function generateMetadata(props: PageProps<"/s/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
   const page = await getRepos().pages.getBySlug(slug);
-  if (!page?.publishedAt) return { title: "Not found", robots: { index: false } };
+  if (!page) return { title: "Not found", robots: { index: false } };
+  if (!page.publishedAt) return { title: "Draft preview", robots: { index: false } };
   const brand = await getRepos().brands.get(page.workspaceId);
   return { title: brand?.businessName ?? "Made with Ploy", description: brand?.oneLiner };
 }

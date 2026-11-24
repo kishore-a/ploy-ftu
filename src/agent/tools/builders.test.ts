@@ -93,6 +93,34 @@ describe("createPage", () => {
     expect(derivePhase(await loadWorkspaceState(ctx.repos, ctx.workspaceId))).toBe("launch");
   });
 
+  it("fills an empty hero image with the first ad, else a real product photo", async () => {
+    const ctx = await shopInBuild();
+    await runTool(createPage, { kind: "landing", content: landing }, ctx);
+    let hero = (await ctx.repos.pages.getByWorkspace(ctx.workspaceId))!.content.sections[0];
+    expect(hero.type === "hero" && hero.imageUrl).toContain("Amber+Woods"); // no ads yet → product photo
+
+    await runTool(generateAds, adsInput, ctx);
+    await runTool(createPage, { kind: "landing", content: landing }, ctx);
+    hero = (await ctx.repos.pages.getByWorkspace(ctx.workspaceId))!.content.sections[0];
+    const firstAd = (await ctx.repos.assets.listByWorkspace(ctx.workspaceId))[0].publicUrl;
+    expect(hero.type === "hero" && hero.imageUrl).toBe(firstAd);
+  });
+
+  it("drops image URLs the model invented (only our ads or scraped product photos are allowed)", async () => {
+    const ctx = await shopInBuild();
+    const content: PageContent = {
+      sections: [
+        { type: "hero", headline: "Hi", subheadline: "There", ctaLabel: "Go", imageUrl: "https://evil.example/tracker.png" },
+        { type: "gallery", imageUrls: ["https://evil.example/a.png"] },
+        { type: "cta", headline: "Go", buttonLabel: "Go" },
+      ],
+    };
+    await runTool(createPage, { kind: "landing", content }, ctx);
+    const page = (await ctx.repos.pages.getByWorkspace(ctx.workspaceId))!;
+    expect(JSON.stringify(page.content)).not.toContain("evil.example");
+    expect(page.content.sections.some((s) => s.type === "gallery")).toBe(false);
+  });
+
   it("requires a sourced comparison section on comparison pages", async () => {
     const ctx = await makeTestContext();
     await runTool(saveProfile, { businessName: "PaySimple", persona: "saas", oneLiner: "Invoicing", inferred: [], asked: [] }, ctx);

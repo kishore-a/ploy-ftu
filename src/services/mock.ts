@@ -66,7 +66,8 @@ export function createMockServices(): Services {
     images: {
       async generate({ prompt, aspectRatio }) {
         const size = aspectRatio === "4:5" ? "800x1000" : "800x800";
-        const label = encodeURIComponent(prompt.slice(0, 24));
+        const angle = /Creative angle: ([^.]+)/.exec(prompt)?.[1] ?? prompt.slice(0, 24);
+        const label = encodeURIComponent(angle.slice(0, 32));
         return { url: `https://placehold.co/${size}/2b1d14/ffffff/png?text=${label}` };
       },
     },

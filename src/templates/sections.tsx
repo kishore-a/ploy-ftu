@@ -87,8 +87,8 @@ export function Gallery({ s }: { s: Of<"gallery"> }) {
     <section className="mx-auto max-w-5xl px-6 py-14">
       {s.title ? <h2 className={`${heading} mb-8 text-3xl`}>{s.title}</h2> : null}
       <div className="grid gap-4 sm:grid-cols-3">
-        {s.imageUrls.map((url) => (
-          <img key={url} src={url} alt="" className="aspect-[4/5] w-full rounded-2xl object-cover shadow" />
+        {s.imageUrls.map((url, i) => (
+          <img key={`${i}-${url}`} src={url} alt="" className="aspect-[4/5] w-full rounded-2xl object-cover shadow" />
         ))}
       </div>
     </section>

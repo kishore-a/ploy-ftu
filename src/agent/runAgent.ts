@@ -8,6 +8,7 @@
  */
 import {
   convertToModelMessages,
+  createIdGenerator,
   createUIMessageStreamResponse,
   isStepCount,
   streamText,
@@ -22,6 +23,7 @@ import { buildSystemPrompt } from "./prompt";
 import { buildTools } from "./tools";
 
 export const MAX_STEPS = 8;
+const createMessageId = createIdGenerator({ prefix: "msg", size: 16 });
 
 async function railsFor(ctx: AgentContext) {
   const state = await loadWorkspaceState(ctx.repos, ctx.workspaceId, ctx.routes);
@@ -59,6 +61,9 @@ export async function runAgent(ctx: AgentContext, messages: UIMessage[], model: 
       stream: result.stream,
       tools,
       originalMessages: messages,
+      // Server-generated ids are sent to the browser, so the message the browser sends back (e.g. an
+      // answered askUser) has the same id as the stored one — required by mergeIncoming.
+      generateMessageId: createMessageId,
       onEnd: async ({ messages: all }) => {
         await ctx.repos.messages.save(ctx.workspaceId, all);
       },
