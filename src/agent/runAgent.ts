@@ -43,6 +43,8 @@ export async function runAgentStream(ctx: AgentContext, messages: UIMessage[], m
     tools,
     activeTools: initial.activeTools,
     stopWhen: isStepCount(MAX_STEPS),
+    // Build steps depend on each other (the landing page needs the finished ads), so one tool call per step.
+    providerOptions: { anthropic: { disableParallelToolUse: true } },
     prepareStep: async () => {
       const { activeTools, instructions } = await railsFor(ctx);
       return { activeTools, instructions };

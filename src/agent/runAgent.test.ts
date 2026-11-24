@@ -86,6 +86,14 @@ describe("runAgentStream rails", () => {
     expect(stored.at(-1)?.id).toBe(id);
   });
 
+  it("asks the model for one tool call at a time (build steps depend on each other)", async () => {
+    const ctx = await makeTestContext();
+    const model = new MockLanguageModelV4({ doStream: [textStep("Hi")] as never });
+    const { result } = await runAgentStream(ctx, userSays("hi"), model);
+    await result.consumeStream();
+    expect(model.doStreamCalls[0].providerOptions).toMatchObject({ anthropic: { disableParallelToolUse: true } });
+  });
+
   it("puts the phase instructions in the system prompt", async () => {
     const ctx = await makeTestContext();
     const model = new MockLanguageModelV4({ doStream: [textStep("Hi! What's your website?")] as never });

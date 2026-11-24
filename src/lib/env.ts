@@ -37,7 +37,8 @@ export type Env = {
   falKey?: string;
   firecrawlKey?: string;
   exaKey?: string;
-  mockServices: boolean;
+  /** MOCK_SERVICES=1: every vendor uses its mock, even when keys exist. */
+  forceMocks: boolean;
   adminKey?: string;
   ipHashSalt: string;
   /** New workspaces allowed per IP per hour. */
@@ -70,7 +71,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     falKey: e.FAL_KEY,
     firecrawlKey: e.FIRECRAWL_API_KEY,
     exaKey: e.EXA_API_KEY,
-    mockServices: e.MOCK_SERVICES === "1" || vendorKeysMissing,
+    forceMocks: e.MOCK_SERVICES === "1",
     adminKey: e.ADMIN_KEY,
     ipHashSalt: e.IP_HASH_SALT ?? "ploy-ftu",
     rateLimitPerHour: Number(e.RATE_LIMIT_PER_HOUR) || (isProd ? 5 : 100),

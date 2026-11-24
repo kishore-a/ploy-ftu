@@ -7,7 +7,7 @@ describe("parseEnv", () => {
   it("falls back to memory DB and mock vendors in development", () => {
     const env = parseEnv({ NODE_ENV: "development" });
     expect(env.supabase).toBeNull();
-    expect(env.mockServices).toBe(true);
+    expect(env.forceMocks).toBe(false); // vendors fall back per key (services/modes.ts)
     expect(env.agentModelOverride).toBeUndefined();
   });
 
@@ -25,7 +25,7 @@ describe("parseEnv", () => {
       FIRECRAWL_API_KEY: "fc",
       EXA_API_KEY: "e",
     });
-    expect(env.mockServices).toBe(false);
+    expect(env.forceMocks).toBe(false);
     expect(env.supabase?.url).toBe("https://x.supabase.co");
   });
 
