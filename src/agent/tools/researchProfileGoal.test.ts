@@ -78,6 +78,27 @@ describe("saveProfile", () => {
     expect(brand?.sources).toMatchObject({ businessName: "asked", persona: "inferred", tone: "inferred", colors: "inferred" });
   });
 
+  it("applies an inferred palette for businesses without a website", async () => {
+    const ctx = await makeTestContext();
+    await runTool(saveProfile, {
+      businessName: "Bright Smiles", persona: "local", oneLiner: "Dentist", inferred: ["persona"], asked: [],
+      suggestedColors: { primary: "#0e7490", accent: "#67e8f9" },
+    }, ctx);
+    const brand = await ctx.repos.brands.get(ctx.workspaceId);
+    expect(brand?.colors).toMatchObject({ primary: "#0e7490", accent: "#67e8f9" });
+    expect(brand?.sources.colors).toBe("inferred");
+  });
+
+  it("never lets an inferred palette overwrite scraped colours", async () => {
+    const ctx = await makeTestContext();
+    await runTool(researchWebsite, { url: "mayascandles.com" }, ctx);
+    await runTool(saveProfile, {
+      businessName: "Maya's Candles", persona: "shop", oneLiner: "Candles", inferred: [], asked: [],
+      suggestedColors: { primary: "#ff0000" },
+    }, ctx);
+    expect((await ctx.repos.brands.get(ctx.workspaceId))?.colors.primary).toBe("#2b1d14");
+  });
+
   it("keeps scraped facts when the profile is saved after research", async () => {
     const ctx = await makeTestContext();
     await runTool(researchWebsite, { url: "mayascandles.com" }, ctx);

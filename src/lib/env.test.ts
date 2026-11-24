@@ -29,6 +29,13 @@ describe("parseEnv", () => {
     expect(env.supabase?.url).toBe("https://x.supabase.co");
   });
 
+  it("rate limit defaults to 5/hour in production and 100 in development, overridable", () => {
+    const prod = { NODE_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: "https://x", SUPABASE_SECRET_KEY: "s", AI_GATEWAY_API_KEY: "k", MOCK_SERVICES: "1" };
+    expect(parseEnv(prod).rateLimitPerHour).toBe(5);
+    expect(parseEnv({ NODE_ENV: "development" }).rateLimitPerHour).toBe(100);
+    expect(parseEnv({ ...prod, RATE_LIMIT_PER_HOUR: "20" }).rateLimitPerHour).toBe(20);
+  });
+
   it("treats blank strings as missing", () => {
     expect(parseEnv({ NODE_ENV: "development", FAL_KEY: "  " }).falKey).toBeUndefined();
   });

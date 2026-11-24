@@ -7,7 +7,6 @@ import { getEnv } from "@/lib/env";
 import { hashIp } from "@/lib/ip";
 import { clearWorkspaceId, readWorkspaceId, writeWorkspaceId } from "@/lib/workspaceCookie";
 
-const MAX_NEW_WORKSPACES_PER_HOUR = 5;
 
 export async function POST(req: Request) {
   const repos = getRepos();
@@ -16,8 +15,9 @@ export async function POST(req: Request) {
     return Response.json({ workspaceId: existing, resumed: true });
   }
 
-  const ipHash = hashIp(req.headers, getEnv().ipHashSalt);
-  if ((await repos.workspaces.countRecentByIp(ipHash, 60 * 60 * 1000)) >= MAX_NEW_WORKSPACES_PER_HOUR) {
+  const env = getEnv();
+  const ipHash = hashIp(req.headers, env.ipHashSalt);
+  if ((await repos.workspaces.countRecentByIp(ipHash, 60 * 60 * 1000)) >= env.rateLimitPerHour) {
     return Response.json(
       { error: "rate_limited", message: "You've started a lot of sessions in the last hour. Please try again a bit later." },
       { status: 429 },

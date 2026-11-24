@@ -19,6 +19,10 @@ export const saveProfile = defineTool({
     contact: z
       .object({ phone: z.string().max(40).optional(), email: z.string().max(120).optional(), address: z.string().max(200).optional() })
       .optional(),
+    suggestedColors: z
+      .object({ primary: z.string().regex(/^#[0-9a-f]{6}$/i), accent: z.string().regex(/^#[0-9a-f]{6}$/i).optional() })
+      .optional()
+      .describe("Only when no website colours were found: a fitting palette for this kind of business (e.g. calm teal for a dentist)"),
     inferred: z.array(Field).describe("Fields you guessed"),
     asked: z.array(Field).describe("Fields the user told you directly"),
   }),
@@ -32,11 +36,18 @@ export const saveProfile = defineTool({
     const keepScrapedName = existing?.sources.businessName === "scraped" && !input.asked.includes("businessName");
     const businessName = keepScrapedName ? existing!.businessName : input.businessName;
 
+    // An inferred palette only fills in when nothing real was scraped.
+    const useSuggested = input.suggestedColors && existing?.sources.colors !== "scraped";
+    const colors = useSuggested
+      ? { primary: input.suggestedColors!.primary.toLowerCase(), accent: input.suggestedColors!.accent?.toLowerCase(), background: "#ffffff", text: "#111827" }
+      : undefined;
+    if (useSuggested) sources.colors = "inferred";
+
     await ctx.repos.brands.upsert(
       ctx.workspaceId,
       mergeBrand(
         existing,
-        { businessName, oneLiner: input.oneLiner, audience: input.audience, tone: input.tone, contact: input.contact ?? existing?.contact },
+        { businessName, oneLiner: input.oneLiner, audience: input.audience, tone: input.tone, contact: input.contact ?? existing?.contact, colors },
         sources,
       ),
     );

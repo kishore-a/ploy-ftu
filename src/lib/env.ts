@@ -24,6 +24,7 @@ const Schema = z.object({
   MOCK_SERVICES: optional,
   ADMIN_KEY: optional,
   IP_HASH_SALT: optional,
+  RATE_LIMIT_PER_HOUR: optional,
 });
 
 export type Env = {
@@ -36,9 +37,11 @@ export type Env = {
   mockServices: boolean;
   adminKey?: string;
   ipHashSalt: string;
+  /** New workspaces allowed per IP per hour. */
+  rateLimitPerHour: number;
 };
 
-export const DEFAULT_AGENT_MODEL = "anthropic/claude-sonnet-4.5";
+export const DEFAULT_AGENT_MODEL = "anthropic/claude-sonnet-5.5";
 
 let cached: Env | null = null;
 
@@ -67,6 +70,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     mockServices: e.MOCK_SERVICES === "1" || vendorKeysMissing,
     adminKey: e.ADMIN_KEY,
     ipHashSalt: e.IP_HASH_SALT ?? "ploy-ftu",
+    rateLimitPerHour: Number(e.RATE_LIMIT_PER_HOUR) || (isProd ? 5 : 100),
   };
 }
 

@@ -32,7 +32,8 @@ function decide(prompt: PromptMsg[]): Step {
   const system = String(prompt.find((m) => m.role === "system")?.content ?? "");
   const phase = /PHASE: (\w+)/.exec(system)?.[1];
   const result = lastToolResult(prompt);
-  const text = lastUserText(prompt);
+  // A typed answer to askUser counts as what the user said.
+  const text = result?.toolName === "askUser" && typeof result.value.text === "string" ? result.value.text : lastUserText(prompt);
 
   if (phase === "research") {
     if (result?.toolName === "researchWebsite" && result.value.ok) {
@@ -48,7 +49,7 @@ function decide(prompt: PromptMsg[]): Step {
     if (/clinic|dent|salon|restaurant|plumb|cafe|studio|shop|sell|software|app/i.test(text)) {
       const name = /I run ([^,.]+)/i.exec(text)?.[1]?.replace(/^an? /i, "").trim() ?? "Your business";
       const persona = /software|app|saas/i.test(text) ? "saas" : /sell|shop|store/i.test(text) ? "shop" : "local";
-      return { tool: "saveProfile", input: { businessName: name, persona, oneLiner: text.slice(0, 200), inferred: ["persona"], asked: ["businessName", "oneLiner"] } };
+      return { tool: "saveProfile", input: { businessName: name, persona, oneLiner: text.slice(0, 200), inferred: ["persona"], asked: ["businessName", "oneLiner"], suggestedColors: { primary: "#0e7490", accent: "#67e8f9" } } };
     }
     return { text: "Hi! Paste your website, or tell me in one line what your business does." };
   }

@@ -12,20 +12,28 @@ const button =
   "inline-flex items-center rounded-full bg-[var(--brand-primary)] px-6 py-3 text-sm font-semibold text-[var(--brand-on-primary)] transition hover:opacity-90";
 
 export function Hero({ s }: { s: Of<"hero"> }) {
+  const text = (
+    <>
+      <h1 className={`${heading} text-4xl leading-tight md:text-5xl`}>{s.headline}</h1>
+      <p className="mt-4 text-lg opacity-80">{s.subheadline}</p>
+      <a href="#cta" className={`${button} mt-8`}>
+        {s.ctaLabel}
+      </a>
+    </>
+  );
+  // No image: a centred, full-width text hero on a soft brand-tinted band (never an empty placeholder box).
+  if (!s.imageUrl) {
+    return (
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-[var(--brand-accent)] opacity-10" />
+        <div className="relative mx-auto max-w-3xl px-6 py-20 text-center md:py-28">{text}</div>
+      </section>
+    );
+  }
   return (
     <section className="mx-auto grid max-w-5xl items-center gap-10 px-6 py-16 md:grid-cols-2 md:py-24">
-      <div>
-        <h1 className={`${heading} text-4xl leading-tight md:text-5xl`}>{s.headline}</h1>
-        <p className="mt-4 text-lg opacity-80">{s.subheadline}</p>
-        <a href="#cta" className={`${button} mt-8`}>
-          {s.ctaLabel}
-        </a>
-      </div>
-      {s.imageUrl ? (
-        <img src={s.imageUrl} alt="" className="aspect-[4/5] w-full rounded-2xl object-cover shadow-xl" />
-      ) : (
-        <div className="hidden aspect-[4/5] rounded-2xl bg-[var(--brand-accent)] opacity-20 md:block" />
-      )}
+      <div>{text}</div>
+      <img src={s.imageUrl} alt="" className="aspect-[4/5] w-full rounded-2xl object-cover shadow-xl" />
     </section>
   );
 }
