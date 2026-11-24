@@ -51,7 +51,7 @@ function toFailure(err: unknown): ToolFailure {
 
 export async function runTool<I, O extends Record<string, unknown>>(
   spec: ToolSpec<I, O>,
-  input: I,
+  input: NoInfer<I>,
   ctx: AgentContext,
   onProgress: (p: Progress) => void = () => {},
 ): Promise<ToolResult<O>> {
