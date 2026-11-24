@@ -1,0 +1,76 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Environment, validated once and cached.
+ * Production: Supabase + gateway keys are required (fail fast with a clear message).
+ * Development: anything missing falls back to the in-memory DB / mock vendors so the app still runs.
+ */
+const optional = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim() ? v.trim() : undefined));
+
+const Schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NEXT_PUBLIC_SUPABASE_URL: optional,
+  SUPABASE_SECRET_KEY: optional,
+  AI_GATEWAY_API_KEY: optional,
+  VERCEL_OIDC_TOKEN: optional,
+  AGENT_MODEL: optional,
+  FAL_KEY: optional,
+  FIRECRAWL_API_KEY: optional,
+  EXA_API_KEY: optional,
+  MOCK_SERVICES: optional,
+  ADMIN_KEY: optional,
+  IP_HASH_SALT: optional,
+});
+
+export type Env = {
+  isProd: boolean;
+  supabase: { url: string; secretKey: string } | null;
+  agentModel: string;
+  falKey?: string;
+  firecrawlKey?: string;
+  exaKey?: string;
+  mockServices: boolean;
+  adminKey?: string;
+  ipHashSalt: string;
+};
+
+export const DEFAULT_AGENT_MODEL = "anthropic/claude-sonnet-4.5";
+
+let cached: Env | null = null;
+
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const e = Schema.parse(source);
+  const isProd = e.NODE_ENV === "production";
+  const supabase = e.NEXT_PUBLIC_SUPABASE_URL && e.SUPABASE_SECRET_KEY ? { url: e.NEXT_PUBLIC_SUPABASE_URL, secretKey: e.SUPABASE_SECRET_KEY } : null;
+  const vendorKeysMissing = !e.FAL_KEY || !e.FIRECRAWL_API_KEY || !e.EXA_API_KEY;
+
+  if (isProd) {
+    const missing = [
+      !supabase && "NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SECRET_KEY",
+      !e.AI_GATEWAY_API_KEY && !e.VERCEL_OIDC_TOKEN && "AI_GATEWAY_API_KEY",
+      e.MOCK_SERVICES !== "1" && vendorKeysMissing && "FAL_KEY / FIRECRAWL_API_KEY / EXA_API_KEY",
+    ].filter(Boolean);
+    if (missing.length) throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
+  }
+
+  return {
+    isProd,
+    supabase,
+    agentModel: e.AGENT_MODEL ?? DEFAULT_AGENT_MODEL,
+    falKey: e.FAL_KEY,
+    firecrawlKey: e.FIRECRAWL_API_KEY,
+    exaKey: e.EXA_API_KEY,
+    mockServices: e.MOCK_SERVICES === "1" || vendorKeysMissing,
+    adminKey: e.ADMIN_KEY,
+    ipHashSalt: e.IP_HASH_SALT ?? "ploy-ftu",
+  };
+}
+
+export function getEnv(): Env {
+  cached ??= parseEnv(process.env);
+  return cached;
+}
