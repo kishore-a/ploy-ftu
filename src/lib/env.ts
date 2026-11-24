@@ -16,6 +16,7 @@ const Schema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: optional,
   SUPABASE_SECRET_KEY: optional,
   AI_GATEWAY_API_KEY: optional,
+  ANTHROPIC_API_KEY: optional,
   VERCEL_OIDC_TOKEN: optional,
   AGENT_MODEL: optional,
   FAL_KEY: optional,
@@ -30,7 +31,9 @@ const Schema = z.object({
 export type Env = {
   isProd: boolean;
   supabase: { url: string; secretKey: string } | null;
-  agentModel: string;
+  /** AGENT_MODEL, if set; otherwise each provider's default (src/agent/modelChoice.ts). */
+  agentModelOverride?: string;
+  anthropicKey?: string;
   falKey?: string;
   firecrawlKey?: string;
   exaKey?: string;
@@ -40,8 +43,6 @@ export type Env = {
   /** New workspaces allowed per IP per hour. */
   rateLimitPerHour: number;
 };
-
-export const DEFAULT_AGENT_MODEL = "anthropic/claude-sonnet-5.5";
 
 let cached: Env | null = null;
 
@@ -55,7 +56,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   if (isProd) {
     const missing = [
       !supabase && "NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SECRET_KEY",
-      !e.AI_GATEWAY_API_KEY && !e.VERCEL_OIDC_TOKEN && "AI_GATEWAY_API_KEY",
+      !e.ANTHROPIC_API_KEY && !e.AI_GATEWAY_API_KEY && !e.VERCEL_OIDC_TOKEN && "ANTHROPIC_API_KEY or AI_GATEWAY_API_KEY",
       e.MOCK_SERVICES !== "1" && vendorKeysMissing && "FAL_KEY / FIRECRAWL_API_KEY / EXA_API_KEY",
     ].filter(Boolean);
     if (missing.length) throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
@@ -64,7 +65,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   return {
     isProd,
     supabase,
-    agentModel: e.AGENT_MODEL ?? DEFAULT_AGENT_MODEL,
+    agentModelOverride: e.AGENT_MODEL,
+    anthropicKey: e.ANTHROPIC_API_KEY,
     falKey: e.FAL_KEY,
     firecrawlKey: e.FIRECRAWL_API_KEY,
     exaKey: e.EXA_API_KEY,

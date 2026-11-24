@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { parseEnv, DEFAULT_AGENT_MODEL } = await import("./env");
+const { parseEnv } = await import("./env");
 
 describe("parseEnv", () => {
   it("falls back to memory DB and mock vendors in development", () => {
     const env = parseEnv({ NODE_ENV: "development" });
     expect(env.supabase).toBeNull();
     expect(env.mockServices).toBe(true);
-    expect(env.agentModel).toBe(DEFAULT_AGENT_MODEL);
+    expect(env.agentModelOverride).toBeUndefined();
   });
 
   it("fails fast in production when required keys are missing", () => {
@@ -39,6 +39,11 @@ describe("parseEnv", () => {
   it("normalises a pasted Supabase URL to its origin (e.g. with /rest/v1/ and spaces)", () => {
     const env = parseEnv({ NODE_ENV: "development", NEXT_PUBLIC_SUPABASE_URL: " https://abc.supabase.co/rest/v1/ ", SUPABASE_SECRET_KEY: "s" });
     expect(env.supabase?.url).toBe("https://abc.supabase.co");
+  });
+
+  it("accepts a direct Anthropic key instead of the gateway in production", () => {
+    const env = parseEnv({ NODE_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", SUPABASE_SECRET_KEY: "s", ANTHROPIC_API_KEY: "sk-ant-x", MOCK_SERVICES: "1" });
+    expect(env.anthropicKey).toBe("sk-ant-x");
   });
 
   it("treats blank strings as missing", () => {
