@@ -23,7 +23,7 @@ function phaseInstructions(state: WorkspaceState, routes: Route[]): string {
     case "research":
       return `PHASE: research.
 - If the user's message contains a website, call researchWebsite with it. Then call saveProfile right away, inferring the persona from the signals:
-  hasCart or product prices → shop; pricing tiers / book a demo / sign up → saas; street address, phone or appointments → local; many similar listing/article pages → content.
+  pricing tiers / book a demo / sign up → saas (this wins even if hasCart is also set: SaaS sites often have "buy" buttons); a cart with physical products → shop; street address, phone or appointments without online checkout → local; many similar listing/article pages → content. Use the one-liner and products to sanity-check.
 - If researchWebsite fails, say so in one sentence and call askUser (allowFreeText: true) asking what they sell and to whom.
 - If there is no website but the user describes their business: infer what you can. For a local business you need its name and city; if missing, ask for both in ONE askUser question (allowFreeText: true). Then call saveProfile, including suggestedColors that suit the business (you are inferring their brand since there is no site to read).
 - If the message is gibberish or off-topic (e.g. "hi", "asdf"), call no tools: reply in one friendly sentence asking for their website or a one-line description of the business.`;

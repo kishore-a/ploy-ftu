@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
 
 export const DEMO_EXAMPLES = [
-  "mayascandles.com",
-  "paysimple.io",
+  "ugmonk.com",
+  "plausible.io",
   "No website yet: I run Bright Smiles, a dentist in Austin",
 ];
 

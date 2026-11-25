@@ -51,7 +51,8 @@ function Row({ label, source, children }: { label: string; source?: Source; chil
 
 /** Brand guidelines, with where each fact came from (scraped / inferred / asked). */
 export function BrandCard({ brand, persona }: { brand: Brand; persona: WorkspaceSnapshot["persona"] }) {
-  const swatches = [brand.colors.primary, brand.colors.secondary, brand.colors.accent, brand.colors.background].filter(Boolean) as string[];
+  // Brands often repeat a colour across roles: show each colour once.
+  const swatches = [...new Set([brand.colors.primary, brand.colors.secondary, brand.colors.accent, brand.colors.background].filter((c): c is string => Boolean(c)).map((c) => c.toLowerCase()))];
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
       <div className="mb-2 flex items-center gap-3">

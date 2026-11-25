@@ -13,7 +13,7 @@ export const researchWebsite = defineTool({
   description:
     "Read the user's website: brand colours, logo, fonts, products and business signals. Saves their brand guidelines. Call once, as soon as the user gives a website.",
   inputSchema: z.object({ url: z.string().describe("The website URL or domain the user gave") }),
-  timeoutMs: 40_000,
+  timeoutMs: 45_000,
   async run({ url }, ctx) {
     const absolute = extractUrl(url);
     if (!absolute) throw new ToolError("invalid", "That doesn't look like a website address.");
@@ -24,7 +24,7 @@ export const researchWebsite = defineTool({
     const cached = Boolean(scrape);
     try {
       if (!scrape) {
-        scrape = await ctx.services.research.scrape(absolute, { timeoutMs: 25_000 });
+        scrape = await ctx.services.research.scrape(absolute, { timeoutMs: 35_000 });
         await ctx.repos.scrapeCache.put(cacheKey, scrape);
       }
     } catch (err) {

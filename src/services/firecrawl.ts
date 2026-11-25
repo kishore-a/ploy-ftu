@@ -29,7 +29,9 @@ type FirecrawlDoc = {
 };
 
 const EXCERPT_CHARS = 4000;
-const DEFAULT_TIMEOUT_MS = 25_000;
+const DEFAULT_TIMEOUT_MS = 35_000;
+/** Let Firecrawl serve its own cached copy up to 2 days old: repeat scrapes of a site come back much faster. */
+const FIRECRAWL_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 
 const Extraction = z.object({
   businessName: z.string().describe("The business or brand name"),
@@ -107,6 +109,7 @@ export function createFirecrawlResearch(client: FirecrawlLike): ResearchProvider
           client.scrape(url, {
             formats: ["markdown", "branding", { type: "json", schema: EXTRACTION_JSON_SCHEMA }],
             onlyMainContent: false,
+            maxAge: FIRECRAWL_MAX_AGE_MS,
             timeout: timeoutMs,
           }),
           timeoutMs,
