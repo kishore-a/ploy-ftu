@@ -1,6 +1,7 @@
 "use client";
 
 import type { AskUserOutput } from "@/agent/tools/askUser";
+import type { DomainPreview } from "./UpgradeDialog";
 import { AdGallery } from "./parts/AdGallery";
 import { AskUserChips } from "./parts/AskUserChips";
 import { PageCard } from "./parts/PageCard";
@@ -12,7 +13,7 @@ import { FAILURE_COPY, isProgress, PERSONA_LABEL, toolName, type AskPart, type T
 export type PartActions = {
   answer: (toolCallId: string, output: AskUserOutput) => void;
   publish: () => void;
-  upgrade: (offer: { headline: string; cta: string; price: string }) => void;
+  upgrade: (offer: { headline: string; cta: string; price: string }, preview?: DomainPreview) => void;
   busy: boolean;
   published: boolean;
 };
@@ -95,7 +96,10 @@ export function ToolPartView({ part, actions }: { part: ToolPart; actions: PartA
     case "publishPage":
       return <PublishedCard url={(out as Extract<ToolOutputs["publishPage"], { ok: true }>).url} />;
     case "showPlan":
-      return <PlanCard plan={out as Extract<ToolOutputs["showPlan"], { ok: true }>} onUpgrade={() => actions.upgrade((out as Extract<ToolOutputs["showPlan"], { ok: true }>).offer)} />;
+      return <PlanCard plan={out as Extract<ToolOutputs["showPlan"], { ok: true }>} onUpgrade={() => {
+            const plan = out as Extract<ToolOutputs["showPlan"], { ok: true }>;
+            actions.upgrade(plan.offer, { domain: plan.domain, slug: plan.slug, liveUrl: plan.liveUrl });
+          }} />;
     default:
       return null;
   }

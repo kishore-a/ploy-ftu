@@ -16,7 +16,7 @@ export const SEED_ROUTES: Route[] = [
       { label: "Connect Shopify to keep products in sync", primitive: "Integrations" },
       { label: "Track sales from each ad", primitive: "Analytics" },
     ],
-    upgradeOffer: offer("Launch these 3 ads to ~10k gift buyers"),
+    upgradeOffer: offer("Launch these 3 ads to ~10k people like your customers"),
   },
   {
     persona: "shop", goalId: "launch_product", goalLabel: "Launch a new product", variant: "a", firstWin: "ads",

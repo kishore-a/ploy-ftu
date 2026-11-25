@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { extractUrl, normalizeDomain } from "@/domain/text";
 import { loadWorkspaceState } from "@/db/state";
 import type { Primitive } from "@/lib/schemas";
 import { defineTool, ToolError } from "../defineTool";
@@ -19,7 +20,13 @@ export const showPlan = defineTool({
   async run(_input, ctx) {
     const state = await loadWorkspaceState(ctx.repos, ctx.workspaceId, ctx.routes);
     if (!state.route) throw new ToolError("invalid", "No goal chosen yet.");
-    const [page, ads] = await Promise.all([ctx.repos.pages.getByWorkspace(ctx.workspaceId), ctx.repos.assets.listByWorkspace(ctx.workspaceId)]);
+    const [page, ads, ws] = await Promise.all([
+      ctx.repos.pages.getByWorkspace(ctx.workspaceId),
+      ctx.repos.assets.listByWorkspace(ctx.workspaceId),
+      ctx.repos.workspaces.get(ctx.workspaceId),
+    ]);
+    // Their own domain (from the site they gave us) for the "see it on your domain" upgrade preview.
+    const domain = ws?.input && extractUrl(ws.input) ? normalizeDomain(ws.input) : null;
 
     const done: PlanItem[] = [{ label: "Brand guidelines saved", primitive: "Brand" }];
     if (state.persona !== "content") done.push(FIRST_WIN_DONE[state.route.firstWin](ads.length));
@@ -31,6 +38,6 @@ export const showPlan = defineTool({
       name: "upgrade.shown",
       props: { persona: state.persona, goalId: state.goalId, variant: state.route.variant },
     });
-    return { done, next: state.route.nextSteps, offer: state.route.upgradeOffer, liveUrl: page?.publishedAt ? `/s/${page.slug}` : null };
+    return { done, next: state.route.nextSteps, offer: state.route.upgradeOffer, liveUrl: page?.publishedAt ? `/s/${page.slug}` : null, domain, slug: page?.slug ?? null };
   },
 });

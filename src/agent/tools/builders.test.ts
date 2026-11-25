@@ -188,7 +188,9 @@ describe("publishPage + showPlan", () => {
     expect(second).toMatchObject({ ok: true, url: "/s/mayas-candles" });
 
     const plan = await runTool(showPlan, {}, ctx);
-    expect(plan).toMatchObject({ ok: true, offer: { headline: "Launch these 3 ads to ~10k gift buyers", price: "$50/mo" } });
+    expect(plan).toMatchObject({ ok: true, offer: { headline: "Launch these 3 ads to ~10k people like your customers", price: "$50/mo" } });
+    // The upgrade preview shows their page on their own domain (from the site they gave us).
+    expect(plan).toMatchObject({ domain: "mayascandles.com" });
     expect((plan as { next: unknown[] }).next).toHaveLength(3);
     expect(derivePhase(await loadWorkspaceState(ctx.repos, ctx.workspaceId))).toBe("done");
 

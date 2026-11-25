@@ -62,14 +62,28 @@ export function StartScreen({ onStart, disabled, notice }: { onStart: (text: str
         ))}
       </Suggestions>
 
-      <ol className="mt-12 grid grid-cols-3 gap-3 text-sm">
-        {STEPS.map((s, i) => (
-          <li key={s} className="rounded-2xl bg-neutral-100 p-4">
-            <span className="block text-xs font-semibold text-neutral-400">{i + 1}</span>
-            {s}
+      <p className="mt-12 text-xs font-medium uppercase tracking-wide text-neutral-400">What you&apos;ll get · real results from these examples</p>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+        {RESULTS.map((r) => (
+          <li key={r.title} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small static example thumbnails */}
+            <img src={r.image} alt={r.alt} className="aspect-[16/10] w-full border-b border-neutral-100 object-cover object-top" loading="lazy" />
+            <div className="p-3">
+              <p className="text-xs text-neutral-500">{r.who}</p>
+              <p className="text-sm font-medium">{r.title}</p>
+            </div>
           </li>
         ))}
-      </ol>
+      </ul>
+
+      <p className="mt-6 text-center text-xs text-neutral-500">{STEPS.join("  →  ")}</p>
     </div>
   );
 }
+
+/** Real output from the three demo examples (show the payoff before asking anyone to type). */
+const RESULTS = [
+  { image: "/examples/shop.png", who: "Online shop", title: "Launch ads from your product photo + a landing page", alt: "Ugmonk launch page with an ad made from their tote photo" },
+  { image: "/examples/saas.png", who: "Software company", title: "A sourced comparison with your top competitor", alt: "Plausible vs Matomo comparison table built from public info" },
+  { image: "/examples/local.png", who: "No website yet", title: "A website for your business in about a minute", alt: "Bright Smiles dental clinic website" },
+];

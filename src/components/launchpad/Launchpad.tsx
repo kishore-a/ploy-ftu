@@ -19,7 +19,7 @@ import { StartScreen } from "./StartScreen";
 import { ToolPartView } from "./ToolPartView";
 import { showThinking } from "./thinking";
 import { isToolPart, type AskPart } from "./types";
-import { trackClientEvent, UpgradeDialog } from "./UpgradeDialog";
+import { trackClientEvent, UpgradeDialog, type DomainPreview } from "./UpgradeDialog";
 import { BrandCard, ProgressSteps, WorkspacePanel } from "./WorkspacePanel";
 
 type Offer = { headline: string; cta: string; price: string };
@@ -81,7 +81,7 @@ export function Launchpad({
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [notice, setNotice] = useState<string | null>(null);
   const [sessionReady, setSessionReady] = useState(hasSession);
-  const [offer, setOffer] = useState<Offer | null>(null);
+  const [offer, setOffer] = useState<{ offer: Offer; preview?: DomainPreview } | null>(null);
   const opening = useRef<Promise<boolean> | null>(null);
 
   const refreshSnapshot = useCallback(async () => {
@@ -140,9 +140,9 @@ export function Launchpad({
   const actions = {
     answer: (toolCallId: string, output: AskUserOutput) => addToolOutput({ tool: "askUser", toolCallId, output }),
     publish: () => void sendMessage({ text: "Publish it" }),
-    upgrade: (o: Offer) => {
+    upgrade: (o: Offer, preview?: DomainPreview) => {
       void trackClientEvent("upgrade.clicked");
-      setOffer(o);
+      setOffer({ offer: o, preview });
     },
     busy,
     published,
@@ -223,7 +223,7 @@ export function Launchpad({
         <WorkspacePanel snapshot={snapshot} />
       </div>
 
-      {offer ? <UpgradeDialog offer={offer} onClose={() => setOffer(null)} /> : null}
+      {offer ? <UpgradeDialog offer={offer.offer} preview={offer.preview} onClose={() => setOffer(null)} /> : null}
     </div>
   );
 }
