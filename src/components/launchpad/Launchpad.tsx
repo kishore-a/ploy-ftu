@@ -17,6 +17,7 @@ import type { WorkspaceSnapshot } from "@/lib/snapshot";
 import { Composer } from "./Composer";
 import { StartScreen } from "./StartScreen";
 import { ToolPartView } from "./ToolPartView";
+import { showThinking } from "./thinking";
 import { isToolPart, type AskPart } from "./types";
 import { trackClientEvent, UpgradeDialog } from "./UpgradeDialog";
 import { BrandCard, ProgressSteps, WorkspacePanel } from "./WorkspacePanel";
@@ -137,7 +138,6 @@ export function Launchpad({
     return <StartScreen onStart={send} disabled={busy || Boolean(notice)} notice={notice} />;
   }
 
-  const lastIsUser = messages.at(-1)?.role === "user";
 
   return (
     <div className="mx-auto grid h-[calc(100dvh-57px)] max-w-6xl gap-6 px-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -167,7 +167,7 @@ export function Launchpad({
                 </MessageContent>
               </Message>
             ))}
-            {status === "submitted" && lastIsUser ? <Shimmer className="text-sm">Thinking…</Shimmer> : null}
+            {showThinking(messages, busy) ? <Shimmer className="text-sm">Thinking…</Shimmer> : null}
             {status === "error" ? (
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
                 <span>I lost my train of thought for a second.</span>

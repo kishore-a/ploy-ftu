@@ -1,0 +1,9 @@
+# Never upload local secrets or dev artefacts with `vercel deploy` (env vars are set in the Vercel project).
+.env
+.env.*
+!.env.example
+.claude
+.playwright-mcp
+coverage
+.next
+node_modules

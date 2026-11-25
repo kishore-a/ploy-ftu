@@ -49,7 +49,7 @@ export function ToolPartView({ part, actions }: { part: ToolPart; actions: PartA
   if (part.state !== "output-available" || isProgress(part.output)) {
     const p = isProgress(part.output) ? part.output : null;
     const label =
-      name === "generateAds" && p?.total ? `Designing ad ${Math.min((p.done ?? 0) + 1, p.total)} of ${p.total}…` : (RUNNING_LABEL[name]?.(input) ?? "Working…");
+      name === "generateAds" && p?.total ? `Designing your ${p.total} ads in parallel… ${p.done ?? 0}/${p.total} ready` : (RUNNING_LABEL[name]?.(input) ?? "Working…");
     return <StatusRow state="running" label={label} />;
   }
 
