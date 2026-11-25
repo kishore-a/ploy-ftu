@@ -15,7 +15,8 @@ export function createExaCompetitors(client: ExaLike): CompetitorProvider {
   return {
     async findCompetitor({ businessName, oneLiner, ownUrl, hint }) {
       const ownDomain = ownUrl ? normalizeDomain(ownUrl) : undefined;
-      const query = hint ? `${hint} official website` : `${oneLiner || businessName}`;
+      // Phrased like the page we want (Exa matches descriptions); "Top alternative to X" beat the bare one-liner in testing.
+      const query = hint ? `${hint} official website` : `Top alternative to ${businessName}: ${oneLiner || businessName}`;
       let res;
       try {
         res = await withTimeout(

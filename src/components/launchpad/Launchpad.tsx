@@ -8,6 +8,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
 import { RotateCcwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useStickToBottomContext } from "use-stick-to-bottom";
 import type { AskUserOutput } from "@/agent/tools/askUser";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
@@ -21,6 +22,18 @@ import { trackClientEvent, UpgradeDialog } from "./UpgradeDialog";
 import { BrandCard, ProgressSteps, WorkspacePanel } from "./WorkspacePanel";
 
 type Offer = { headline: string; cta: string; price: string };
+
+/**
+ * Re-engages "stick to bottom" when the user acts (send / tap an answer) and when a turn finishes.
+ * Without it, once the stuck state breaks (content above changes height), new cards land below the fold.
+ */
+function ScrollToBottomOn({ signal }: { signal: string }) {
+  const { scrollToBottom } = useStickToBottomContext();
+  useEffect(() => {
+    void scrollToBottom();
+  }, [signal, scrollToBottom]);
+  return null;
+}
 
 async function openSession(): Promise<{ ok: true } | { ok: false; message: string }> {
   const res = await fetch("/api/session", { method: "POST" }).catch(() => null);
@@ -169,6 +182,7 @@ export function Launchpad({
             ) : null}
           </ConversationContent>
           <ConversationScrollButton />
+          <ScrollToBottomOn signal={status === "streaming" ? "streaming" : `${status}:${messages.length}`} />
         </Conversation>
 
         <div className="pb-4 pt-2">

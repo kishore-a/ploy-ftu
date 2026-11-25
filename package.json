@@ -14,7 +14,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "test:db": "RUN_DB_TESTS=1 vitest run src/db",
     "db:check": "tsx scripts/db-check.ts",
-    "try:scrape": "tsx scripts/try-scrape.ts"
+    "try:scrape": "tsx scripts/try-scrape.ts",
+    "try:competitor": "tsx scripts/try-competitor.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.108",
