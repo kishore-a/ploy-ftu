@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ploy Launchpad — an AI-native first-time user experience
 
-## Getting Started
+A new user pastes their website (or describes their business in one line). An agent reads the site, saves
+their brand guidelines, asks one question, builds a first win for their goal (on-brand ads + landing page,
+a sourced competitor comparison page, or a full website), publishes it, and ends with a growth plan whose
+upgrade offer names the thing they just made.
 
-First, run the development server:
+**Live:** https://ploy-ftu-steel.vercel.app · **Funnel:** `/admin?key=…`
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## How it works
+
+```
+Browser (useChat)  ──POST /api/chat──▶  runAgent: streamText + tools, rails re-checked every step
+                                         ├─ researchWebsite → Firecrawl (markdown + brand + JSON extract)
+                                         ├─ saveProfile / setGoal → Supabase (route picked from `routes` table)
+                                         ├─ findCompetitor → Exa search
+                                         ├─ generateAds → fal (product photo as reference) → Supabase Storage
+                                         ├─ createPage / publishPage → Supabase (`pages`, rendered at /s/[slug])
+                                         └─ showPlan → value-anchored upgrade offer
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Agent on rails** (`src/domain/phases.ts`, `src/agent/runAgent.ts`): the phase
+  (research → goal → build → launch → done) is derived from saved data, never chosen by the model.
+  `prepareStep` reloads it before every step, so tools unlock mid-reply (tap a goal → the same reply builds).
+- **Scrape → infer → ask**: facts carry a source badge (`scraped` / `inferred` / `asked`); the only
+  questions are `askUser` client-side tool calls rendered as tappable chips.
+- **Tools never throw** (`src/agent/defineTool.ts`): failures return `{ok:false, reason}`, the agent
+  explains and continues; every failure is a `tool.failed` event.
+- **Server owns history** (`src/agent/messages.ts`): the browser sends only its newest message; only
+  validated `askUser` answers are accepted from it.
+- **Vendors behind interfaces** (`src/services/*`) and **repositories** (`src/db/*`, memory + Supabase,
+  one shared contract test suite).
+- **Pages are structured JSON** rendered by shared, brand-themed sections (`src/templates/*`); only images
+  we generated or scraped can appear.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env.local      # fill in what you have
+npm install
+npm run db:migrate              # needs SUPABASE_DB_URL
+npm run dev
+```
 
-## Learn More
+Missing keys degrade per service in development: no Supabase → in-memory DB; no Firecrawl/Exa/fal →
+deterministic mocks (`blocked.test` / `slow.test` rehearse failures); no LLM key → a scripted stand-in model.
+Production refuses to start without its keys.
 
-To learn more about Next.js, take a look at the following resources:
+| Script | What it does |
+|---|---|
+| `npm test` / `npm run coverage` | Vitest (logic layers ~85% covered) |
+| `npm run test:db` | Repository contract suite against the real Supabase project (cleans up after itself) |
+| `npm run typecheck` | Next typegen + `tsc` |
+| `npm run db:migrate` / `db:check` | Apply migrations + seed routes / health check |
+| `npm run try:scrape -- a.com b.com` | Run the Firecrawl adapter against real sites |
+| `npm run try:competitor` | Compare Exa query phrasings |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 (App Router, Cache Components), React 19, Tailwind 4, Vercel AI SDK 7 + AI Elements,
+Claude Opus 5.5 (Anthropic API, or Vercel AI Gateway), Supabase (Postgres + Storage), fal
+(`nano-banana-2/edit`), Firecrawl, Exa, Vercel.
