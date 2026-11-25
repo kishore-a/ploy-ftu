@@ -180,6 +180,7 @@ describe("findCompetitor", () => {
 describe("publishPage + showPlan", () => {
   it("publishes once, then the plan ends the onboarding with the route's offer", async () => {
     const ctx = await shopInBuild();
+    await ctx.repos.events.track({ workspaceId: ctx.workspaceId, name: "ftu.opened" }); // the funnel counts runs that opened
     await runTool(createPage, { kind: "landing", content: landing }, ctx);
     const first = await runTool(publishPage, {}, ctx);
     const second = await runTool(publishPage, {}, ctx);

@@ -23,7 +23,9 @@ export async function POST(req: Request) {
   const secret = newSessionSecret();
   const ws = await repos.workspaces.create({ ipHash, sessionHash: hashSessionSecret(secret) });
   await writeSessionSecret(secret);
-  await repos.events.track({ workspaceId: ws.id, name: "ftu.opened" });
+  // Internal (team/test) runs are tagged so the funnel can exclude them, like Ploy's chart does.
+  const body = (await req.json().catch(() => null)) as { internal?: unknown } | null;
+  await repos.events.track({ workspaceId: ws.id, name: "ftu.opened", props: body?.internal === true ? { internal: true } : {} });
   return Response.json({ resumed: false });
 }
 

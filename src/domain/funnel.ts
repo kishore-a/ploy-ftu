@@ -52,18 +52,65 @@ export const PLOY_BASELINE: Partial<Record<FunnelStep, number>> = {
   subscribed: 1.5,
 };
 
-/** Distinct workspaces reaching each step, as a % of workspaces that opened the FTU. */
-export function computeFunnel(events: FunnelEvent[]): FunnelRow[] {
-  const byStep = new Map<string, Set<string>>();
+/** Ploy's chart counts a milestone only if it is reached within 6h of opening the FTU. */
+export const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+
+type RichEvent = FunnelEvent & { createdAt?: string; props?: Record<string, unknown> };
+type FunnelOptions = { windowMs?: number };
+
+/** Workspaces opened as internal (team / test runs), like Ploy excluding its own accounts. */
+export function isInternal(events: RichEvent[]): Set<string> {
+  const internal = new Set<string>();
+  for (const e of events) if (e.workspaceId && e.name === "ftu.opened" && e.props?.internal === true) internal.add(e.workspaceId);
+  return internal;
+}
+
+const pct = (n: number, of: number) => (of === 0 ? 0 : Math.round((n / of) * 1000) / 10);
+
+/**
+ * For each workspace that opened the FTU (internal runs excluded), the set of milestones it reached —
+ * within `windowMs` of its first `ftu.opened` when a window is given.
+ */
+function reachedByWorkspace(events: RichEvent[], { windowMs }: FunnelOptions): Map<string, { openedAt: number; steps: Set<string> }> {
+  const internal = isInternal(events);
+  const runs = new Map<string, { openedAt: number; steps: Set<string> }>();
   for (const e of events) {
-    if (!e.workspaceId) continue;
-    if (!byStep.has(e.name)) byStep.set(e.name, new Set());
-    byStep.get(e.name)!.add(e.workspaceId);
+    if (e.workspaceId && e.name === "ftu.opened" && !internal.has(e.workspaceId) && !runs.has(e.workspaceId)) {
+      runs.set(e.workspaceId, { openedAt: e.createdAt ? Date.parse(e.createdAt) : 0, steps: new Set(["ftu.opened"]) });
+    }
   }
-  const start = byStep.get("ftu.opened")?.size ?? 0;
+  for (const e of events) {
+    const run = e.workspaceId ? runs.get(e.workspaceId) : undefined;
+    if (!run) continue;
+    const inWindow = !windowMs || !e.createdAt || Date.parse(e.createdAt) - run.openedAt <= windowMs;
+    if (inWindow) run.steps.add(e.name);
+  }
+  return runs;
+}
+
+/** Distinct workspaces reaching each step, as a % of (non-internal) workspaces that opened the FTU. */
+export function computeFunnel(events: RichEvent[], opts: FunnelOptions = {}): FunnelRow[] {
+  const runs = [...reachedByWorkspace(events, opts).values()];
   return FUNNEL_STEPS.map((step) => {
-    const workspaces = byStep.get(step)?.size ?? 0;
-    const pctOfStart = start === 0 ? 0 : Math.round((workspaces / start) * 1000) / 10;
-    return { step, workspaces, pctOfStart };
+    const workspaces = runs.filter((r) => r.steps.has(step)).length;
+    return { step, workspaces, pctOfStart: pct(workspaces, runs.length) };
+  });
+}
+
+export type DailyPoint = { date: string; opened: number; pct: Record<string, number> };
+
+/** Ploy's chart: per day the run opened (UTC), % of opened runs that reached each milestone within the window. */
+export function dailyFunnel(
+  events: RichEvent[],
+  { steps, windowMs, endDate, days }: { steps: readonly string[]; windowMs: number; endDate: string; days: number },
+): DailyPoint[] {
+  const runs = [...reachedByWorkspace(events, { windowMs }).values()];
+  const end = Date.parse(`${endDate}T00:00:00Z`);
+  return Array.from({ length: days }, (_, i) => {
+    const date = new Date(end - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+    const onDay = runs.filter((r) => new Date(r.openedAt).toISOString().slice(0, 10) === date);
+    const point: DailyPoint = { date, opened: onDay.length, pct: {} };
+    for (const step of steps) point.pct[step] = pct(onDay.filter((r) => r.steps.has(step)).length, onDay.length);
+    return point;
   });
 }

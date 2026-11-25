@@ -5,8 +5,27 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getRepos } from "@/db";
-import { computeFunnel, medianSecondsBetween, personaOf, PLOY_BASELINE, type FunnelRow } from "@/domain/funnel";
+import { FunnelTrendChart, type TrendSeries } from "@/components/admin/FunnelTrendChart";
+import {
+  computeFunnel,
+  dailyFunnel,
+  isInternal,
+  medianSecondsBetween,
+  personaOf,
+  PLOY_BASELINE,
+  SIX_HOURS_MS,
+  type FunnelRow,
+} from "@/domain/funnel";
 import { getEnv } from "@/lib/env";
+
+// Validated categorical slots 1–4 (light mode) in fixed order; mapped to Ploy's own milestone names.
+const TREND_SERIES: TrendSeries[] = [
+  { step: "ftu.first_input", label: "First reply", color: "#2a78d6" },
+  { step: "first_win.shown", label: "Built & showed work", color: "#eb6834" },
+  { step: "published", label: "Published", color: "#1baf7a" },
+  { step: "upgrade.clicked", label: "Upgrade clicked", color: "#eda100" },
+];
+const TREND_DAYS = 14;
 
 export const instant = false;
 
@@ -69,30 +88,47 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   // Production without ADMIN_KEY: hidden. With a key: must match. Local dev without a key: open.
   if (adminKey ? key !== adminKey : getEnv().isProd) notFound();
 
-  const events = await getRepos().events.list(DAYS * 24 * 60 * 60 * 1000);
-  const overall = computeFunnel(events);
+  const all = await getRepos().events.list(DAYS * 24 * 60 * 60 * 1000);
+  // Same cohort definition as Ploy's chart: internal (team/test) runs excluded, milestones within 6h of opening.
+  const internal = isInternal(all);
+  const events = all.filter((e) => !e.workspaceId || !internal.has(e.workspaceId));
+  const window = { windowMs: SIX_HOURS_MS };
+  const overall = computeFunnel(events, window);
   const personas = personaOf(events);
   const byPersona = PERSONAS.map((p) => {
-    const rows = computeFunnel(events.filter((e) => e.workspaceId && personas.get(e.workspaceId) === p));
+    const rows = computeFunnel(events.filter((e) => e.workspaceId && personas.get(e.workspaceId) === p), window);
     return { persona: p, rows };
   });
   const medianTtv = medianSecondsBetween(events, "ftu.first_input", "first_win.shown");
   const failures = events.filter((e) => e.name === "tool.failed").slice(-15).reverse();
+  const daily = dailyFunnel(events, {
+    steps: TREND_SERIES.map((s) => s.step),
+    windowMs: SIX_HOURS_MS,
+    endDate: new Date().toISOString().slice(0, 10),
+    days: TREND_DAYS,
+  });
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 px-4 py-10">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">FTU funnel</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Last {DAYS} days · distinct workspaces per step · &ldquo;Ploy today&rdquo; is the September FTU chart (within 6h).
+          Same definition as Ploy&apos;s chart: % of FTU starts reaching each milestone <strong>within 6h</strong>, internal runs
+          excluded ({internal.size} hidden). Last {DAYS} days. &ldquo;Ploy today&rdquo; is their September chart.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Workspaces opened" value={String(overall[0].workspaces)} />
+        <Stat label="FTU starts" value={String(overall[0].workspaces)} />
         <Stat label="Median time to first win" value={medianTtv === null ? "—" : `${Math.round(medianTtv)}s`} />
-        <Stat label="Published" value={`${overall.find((r) => r.step === "published")?.pctOfStart ?? 0}%`} />
+        <Stat label="Published within 6h" value={`${overall.find((r) => r.step === "published")?.pctOfStart ?? 0}%`} />
       </div>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5">
+        <h2 className="font-semibold">Milestones: % of daily starts (log scale, like Ploy&apos;s chart)</h2>
+        <p className="mb-4 mt-1 text-xs text-neutral-500">Last {TREND_DAYS} days. Gaps are days with no starts.</p>
+        <FunnelTrendChart days={daily} series={TREND_SERIES} />
+      </section>
 
       <section className="rounded-2xl border border-neutral-200 bg-white p-5">
         <h2 className="mb-2 font-semibold">All personas</h2>

@@ -36,8 +36,27 @@ function ScrollToBottomOn({ signal }: { signal: string }) {
   return null;
 }
 
+/**
+ * Team/test runs are excluded from the funnel (like Ploy excluding its own accounts).
+ * Visit with ?internal=1 once to flag this browser; ?internal=0 clears it.
+ */
+function isInternalBrowser(): boolean {
+  try {
+    const flag = new URLSearchParams(window.location.search).get("internal");
+    if (flag === "1") localStorage.setItem("ploy_internal", "1");
+    if (flag === "0") localStorage.removeItem("ploy_internal");
+    return localStorage.getItem("ploy_internal") === "1";
+  } catch {
+    return false;
+  }
+}
+
 async function openSession(): Promise<{ ok: true } | { ok: false; message: string }> {
-  const res = await fetch("/api/session", { method: "POST" }).catch(() => null);
+  const res = await fetch("/api/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ internal: isInternalBrowser() }),
+  }).catch(() => null);
   if (res?.ok) return { ok: true };
   const body = await res?.json().catch(() => null);
   return { ok: false, message: body?.message ?? "We couldn't start a session. Check your connection and try again." };
