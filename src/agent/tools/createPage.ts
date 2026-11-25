@@ -22,8 +22,10 @@ export const createPage = defineTool({
 
     // Only images we generated or scraped from their own site may appear on a published page;
     // anything else the model wrote is replaced (hero) or dropped (gallery).
-    const allowed = new Set([...ads.map((a) => a.publicUrl), ...(brand?.products.flatMap((p) => (p.imageUrl ? [p.imageUrl] : [])) ?? [])]);
-    const heroImage = ads[0]?.publicUrl ?? brand?.products.find((p) => p.imageUrl)?.imageUrl;
+    // Scraped product photos only count for shops (on SaaS sites those images are often logos/icons).
+    const productPhotos = state.persona === "shop" ? (brand?.products.flatMap((p) => (p.imageUrl ? [p.imageUrl] : [])) ?? []) : [];
+    const allowed = new Set([...ads.map((a) => a.publicUrl), ...productPhotos]);
+    const heroImage = ads[0]?.publicUrl ?? productPhotos[0];
     let sections: PageSection[] = content.sections.flatMap((s): PageSection[] => {
       if (s.type === "hero") {
         const imageUrl = s.imageUrl && allowed.has(s.imageUrl) ? s.imageUrl : heroImage;

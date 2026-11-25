@@ -127,6 +127,24 @@ describe("createPage", () => {
     expect(hero.type === "hero" && hero.imageUrl).toBe(firstAd);
   });
 
+  it("does not use scraped 'product' images as a SaaS hero (they're often logos/icons)", async () => {
+    const ctx = await makeTestContext({
+      research: {
+        scrape: async (url) => ({
+          ...(await createMockServices().research.scrape(url)),
+          products: [{ name: "Starter Plan", imageUrl: "https://saas.example/icon.png" }],
+          signals: { hasCart: false, hasPricingTiers: true, hasBookDemo: true, hasAddressOrPhone: false },
+        }),
+      },
+    });
+    await runTool(researchWebsite, { url: "paysimple.io" }, ctx);
+    await runTool(saveProfile, { businessName: "PaySimple", persona: "saas", oneLiner: "Invoicing", inferred: [], asked: [] }, ctx);
+    await runTool(setGoal, { goalId: "more_signups" }, ctx);
+    await runTool(createPage, { kind: "site", content: landing }, ctx);
+    const hero = (await ctx.repos.pages.getByWorkspace(ctx.workspaceId))!.content.sections[0];
+    expect(hero.type === "hero" && hero.imageUrl).toBeFalsy();
+  });
+
   it("drops image URLs the model invented (only our ads or scraped product photos are allowed)", async () => {
     const ctx = await shopInBuild();
     const content: PageContent = {
