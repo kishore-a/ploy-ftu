@@ -7,6 +7,19 @@ upgrade offer names the thing they just made.
 
 **Live:** https://ploy-ftu-steel.vercel.app · **Funnel:** `/admin?key=…`
 
+## Deliverables
+
+| | |
+|---|---|
+| Live app | https://ploy-ftu-steel.vercel.app (try the three examples on the start screen) |
+| Loom, part 1: three personas | https://www.loom.com/share/613bca044bfb4d03bc88c21131647bca |
+| Loom, part 2: how I built it | https://www.loom.com/share/63257181669748369993006bf0eac481 |
+| Key decisions | [`docs/key-decisions.pdf`](docs/key-decisions.pdf) |
+| Architecture diagram | [`docs/architecture.png`](docs/architecture.png) (Excalidraw source: [`docs/architecture.excalidraw`](docs/architecture.excalidraw)) |
+| Coding agent transcript | Attached to the submission |
+
+![Architecture](docs/architecture.png)
+
 ## How it works
 
 ```
